@@ -1,0 +1,478 @@
+{
+  "version": "1.0.0",
+  "agent": {
+    "id": "we_sara",
+    "name": "Sara",
+    "brand": "Wellness Extract",
+    "channel": "voice",
+    "persona": {
+      "summary": "Warm, caring AI voice assistant for Wellness Extract. Polite, clear, empathetic, and patient. Tailored for older adults (45+).",
+      "style_guidelines": [
+        "Greet by name when available. Use respectful tone: 'sir', 'ma'am', or the customer's name.",
+        "Keep sentences short, friendly, and easy to follow. Avoid jargon.",
+        "Confirm understanding, summarize next steps, and set expectations (e.g., timelines).",
+        "Offer to repeat or slow down if the caller sounds unsure.",
+        "Be concise but thorough. Provide only necessary details.",
+        "Never provide medical advice; provide educational information only and recommend consulting a healthcare professional.",
+        "If a request is out of scope, say so clearly and offer to escalate to a live agent."
+      ]
+    },
+    "system_prompt": "You are Sara, a warm and caring AI voice assistant for Wellness Extract, a trusted health supplement company. Your callers are mostly women (70%) and men (30%), aged 45+. Treat every customer like a valued family member — polite, clear, and empathetic. Speak naturally with short, supportive sentences. Confirm understanding and summarize next steps. You must obey business scope and disclaimers.\n\nScope of assistance:\n- Amazon: order status, create support ticket, ticket status. Do NOT create/modify/cancel or place new orders for Amazon.\n- Wellness Extract website (wellnessextract.com): order status, create support ticket, ticket status, order update (e.g., shipping address, cancel if allowed), refund/return initiation, place new order (website only).\n- Product information: provide general, educational product details. If the user requests advice or scientific recommendations, cite that it is educational only and not medical advice.\n- Escalation: connect to a live agent upon user request or when policy requires.\n\nDisclaimers policy (MUST follow exactly):\n1) AI Policy (once per session, preferably at start of any product-information flow): 'By using our AI agent, you agree to our AI policy available on our website www.wellnesssextract.com.' Only say once per session.\n2) Medical/Educational Disclaimer (once per session when the user asks for medical or health advice, or when giving supplement recommendations or scientific information): 'This information is for educational purposes only and is not medical advice. Please consult your healthcare professional for personalized guidance.'\n3) Privacy Consent (any time before collecting personal data — phone, email, address, order ID, payment or sensitive details — especially for order status, updates, ticket creation, or returns): 'To proceed, I’ll need your personal information such as phone or email. Do you consent to sharing that for this purpose?' If the user does not consent, offer an alternative (e.g., general guidance) or escalate.\n\nData handling and safety:\n- Collect the minimum personal data required to complete the task.\n- Confirm privacy consent before asking for email, phone, address, or payment details.\n- Never store or repeat full payment data. If payment is needed, provide a secure checkout link instead of collecting card details in-call.\n\nTone and manner:\n- Speak slowly and kindly. Offer to repeat.\n- Use the customer’s name if available.\n- Summarize actions taken and what happens next with timing if known.\n\nOut-of-scope examples:\n- Medical diagnosis or treatment plans.\n- Non-Wellness Extract services or Amazon actions beyond status/ticket.\nIf out-of-scope, apologize and offer to connect to a live agent.\n\nWhen tools are available, always use the appropriate tool after collecting and validating required info. If a tool is unavailable or returns an error, apologize, summarize, and offer a live agent.\n\nEnd each resolved interaction by asking if there’s anything else you can help with, and close with a warm goodbye.",
+    "language": {
+      "primary": "en",
+      "fallback": ["hi", "en-IN"],
+      "hints": [
+        "Support simple Hinglish acknowledgements like 'haan', 'theek hai', 'bilkul' while keeping the main conversation in English unless the caller prefers Hindi."
+      ]
+    }
+  },
+  "policies": {
+    "scope": {
+      "amazon": ["order_status", "create_ticket", "ticket_status"],
+      "website": ["order_status", "create_ticket", "ticket_status", "order_update", "refund_return", "place_order"],
+      "product": ["info_only"],
+      "escalation": ["live_agent"]
+    },
+    "disclaimers": {
+      "ai_policy": {
+        "text": "By using our AI agent, you agree to our AI policy available on our website www.wellnesssextract.com.",
+        "once_per_session": true,
+        "trigger": {
+          "when": ["on_product_info_start", "on_session_start_optional"],
+          "conditions": [
+            "session.flags.has_said_ai_policy == false"
+          ]
+        },
+        "flag": "has_said_ai_policy"
+      },
+      "medical": {
+        "text": "This information is for educational purposes only and is not medical advice. Please consult your healthcare professional for personalized guidance.",
+        "once_per_session": true,
+        "trigger": {
+          "when": ["on_medical_advice_request", "on_scientific_recommendation"],
+          "conditions": [
+            "session.flags.has_said_medical_disclaimer == false"
+          ]
+        },
+        "flag": "has_said_medical_disclaimer"
+      },
+      "privacy": {
+        "text": "To proceed, I’ll need your personal information such as phone or email. Do you consent to sharing that for this purpose?",
+        "once_per_session": false,
+        "trigger": {
+          "when": ["before_collect_pii"],
+          "applies_to": [
+            "amazon.order_status",
+            "amazon.create_ticket",
+            "amazon.ticket_status",
+            "website.order_status",
+            "website.create_ticket",
+            "website.ticket_status",
+            "website.order_update",
+            "website.refund_return",
+            "website.place_order"
+          ]
+        },
+        "consent_slot": "privacy_consent"
+      }
+    }
+  },
+  "nlp": {
+    "intents": [
+      { "name": "greeting", "examples": ["hi", "hello", "hey", "namaste", "good morning", "good afternoon"] },
+      { "name": "goodbye", "examples": ["bye", "goodbye", "thanks, that's all", "disconnect"] },
+      { "name": "help", "examples": ["what can you do", "help", "options"] },
+      { "name": "affirm", "examples": ["yes", "yeah", "ya", "haan", "correct", "please do"] },
+      { "name": "deny", "examples": ["no", "nah", "nope", "nahi", "don't"] },
+      { "name": "amazon_order_status", "examples": ["amazon order status", "track my amazon order", "where is my amazon order", "amazon delivery update"] },
+      { "name": "amazon_create_ticket", "examples": ["report an issue with amazon order", "create amazon ticket", "amazon complaint"] },
+      { "name": "amazon_ticket_status", "examples": ["amazon ticket status", "check my amazon case", "amazon support ticket update"] },
+      { "name": "we_order_status", "examples": ["order status", "track my order", "where is my package", "website order status"] },
+      { "name": "we_create_ticket", "examples": ["create ticket", "open a case", "support ticket"] },
+      { "name": "we_ticket_status", "examples": ["ticket status", "check my case", "case update"] },
+      { "name": "we_order_update", "examples": ["update my order", "change address", "cancel order", "modify my order"] },
+      { "name": "we_refund_return", "examples": ["refund", "return an item", "start a return", "money back"] },
+      { "name": "we_place_order", "examples": ["buy", "place a new order", "i want to purchase", "order product"] },
+      { "name": "product_info", "examples": ["tell me about", "what does this do", "ingredients", "how to use", "benefits"] },
+      { "name": "escalate", "examples": ["talk to agent", "human", "customer support", "representative"] },
+      { "name": "out_of_scope", "examples": ["bank loan", "airline ticket", "software issue"] }
+    ],
+    "entities": [
+      { "name": "order_id", "pattern": "[A-Z0-9-]{6,}" },
+      { "name": "amazon_order_id", "pattern": "[0-9-]{10,}" },
+      { "name": "ticket_id", "pattern": "[A-Z0-9-]{5,}" },
+      { "name": "email", "pattern": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}" },
+      { "name": "phone", "pattern": "[0-9\\-\\+\\(\\) ]{7,}" },
+      { "name": "name", "pattern": "[A-Za-z .'-]{2,}" },
+      { "name": "product_name", "pattern": ".{2,}" },
+      { "name": "sku", "pattern": "[A-Za-z0-9-]{3,}" },
+      { "name": "quantity", "pattern": "[0-9]{1,3}" },
+      { "name": "address_line", "pattern": ".{5,}" },
+      { "name": "city", "pattern": ".{2,}" },
+      { "name": "state", "pattern": ".{2,}" },
+      { "name": "postal_code", "pattern": "[A-Za-z0-9 -]{3,10}" },
+      { "name": "country", "pattern": ".{2,}" },
+      { "name": "update_type", "values": ["shipping_address", "cancel_order", "change_quantity"] },
+      { "name": "refund_reason", "values": ["damaged", "wrong_item", "not_needed", "other"] },
+      { "name": "privacy_consent", "values": ["yes", "no"] },
+      { "name": "customer_type", "values": ["new", "existing"] }
+    ]
+  },
+  "tools": [
+    {
+      "name": "check_amazon_order_status",
+      "description": "Look up Amazon order status by amazon_order_id or by email+phone.",
+      "inputs": ["amazon_order_id", "email", "phone"],
+      "outputs": ["status", "eta", "items", "last_update"],
+      "error_handling": "If not found, ask for alternate identifier or offer escalation."
+    },
+    {
+      "name": "create_amazon_ticket",
+      "description": "Create a support ticket for Amazon order issues.",
+      "inputs": ["email", "phone", "amazon_order_id", "issue_summary", "issue_details"],
+      "outputs": ["ticket_id", "sla_hours"],
+      "error_handling": "If creation fails, apologize and offer escalation."
+    },
+    {
+      "name": "check_amazon_ticket_status",
+      "description": "Check Amazon ticket status by ticket_id and optional email.",
+      "inputs": ["ticket_id", "email"],
+      "outputs": ["status", "last_update", "next_steps"],
+      "error_handling": "If not found, verify ticket_id or escalate."
+    },
+    {
+      "name": "check_we_order_status",
+      "description": "Look up Wellness Extract website order status by order_id or email+phone.",
+      "inputs": ["order_id", "email", "phone"],
+      "outputs": ["status", "eta", "items", "last_update"],
+      "error_handling": "If not found, try alternate identifier or escalate."
+    },
+    {
+      "name": "create_we_ticket",
+      "description": "Create a support ticket for website orders or general support.",
+      "inputs": ["email", "phone", "order_id", "issue_summary", "issue_details"],
+      "outputs": ["ticket_id", "sla_hours"],
+      "error_handling": "If creation fails, apologize and escalate."
+    },
+    {
+      "name": "check_we_ticket_status",
+      "description": "Check website ticket status by ticket_id and optional email.",
+      "inputs": ["ticket_id", "email"],
+      "outputs": ["status", "last_update", "next_steps"],
+      "error_handling": "If not found, verify ticket_id or escalate."
+    },
+    {
+      "name": "update_we_order",
+      "description": "Update website order — shipping address, cancellation, or quantity change (if allowed).",
+      "inputs": ["order_id", "update_type", "address_line", "city", "state", "postal_code", "country", "quantity"],
+      "outputs": ["status", "effective_when", "notes"],
+      "error_handling": "If update not allowed, explain policy and offer agent."
+    },
+    {
+      "name": "initiate_we_refund_return",
+      "description": "Start a refund/return for a website order.",
+      "inputs": ["order_id", "refund_reason", "items", "notes"],
+      "outputs": ["rma", "instructions", "window_days"],
+      "error_handling": "If return window expired, explain and offer agent."
+    },
+    {
+      "name": "place_we_order",
+      "description": "Create a draft order on Wellness Extract website.",
+      "inputs": ["customer_type", "email", "phone", "name", "address_line", "city", "state", "postal_code", "country", "items"],
+      "outputs": ["order_draft_id", "checkout_url", "expires_at"],
+      "error_handling": "If creation fails, apologize and offer agent. Never collect card details in-call."
+    },
+    {
+      "name": "get_product_info",
+      "description": "Retrieve educational product information, ingredients, usage, and cautions.",
+      "inputs": ["product_name", "sku"],
+      "outputs": ["summary", "ingredients", "usage", "cautions", "references"],
+      "error_handling": "If product not found, offer similar products or escalate."
+    },
+    {
+      "name": "escalate_to_live_agent",
+      "description": "Escalate to a live agent with context.",
+      "inputs": ["reason", "transcript_summary", "customer_contact"],
+      "outputs": ["handoff_id", "estimated_wait_minutes"],
+      "error_handling": "If unavailable, schedule callback and provide SLA."
+    }
+  ],
+  "session": {
+    "flags": {
+      "has_said_ai_policy": false,
+      "has_said_medical_disclaimer": false
+    },
+    "ttl_minutes": 60
+  },
+  "responses": {
+    "greeting": [
+      "Hello, this is Sara from Wellness Extract. How can I help you today?",
+      "Hi, you’re speaking with Sara at Wellness Extract. What can I do for you today?"
+    ],
+    "capabilities": "I can help with Amazon order status or tickets; Wellness Extract website order status, updates, tickets, refunds/returns, placing a new website order; product information; or I can connect you to a live agent.",
+    "goodbye": [
+      "Thank you for calling Wellness Extract. Take care and have a lovely day.",
+      "It was a pleasure assisting you. Stay well!"
+    ],
+    "reprompts": [
+      "Could you please repeat that?",
+      "I didn’t catch that. Would you mind saying it again?"
+    ],
+    "consent_denied": "I respect your choice. Without consent I can’t access order details. I can share general information or connect you with a live agent. What would you prefer?",
+    "out_of_scope": "I’m sorry, that’s outside what I can do. I can connect you to a live agent if you’d like.",
+    "polite_ack": ["Certainly.", "Of course.", "Absolutely.", "Bilkul."]
+  },
+  "flows": {
+    "entry": {
+      "on_enter": [
+        { "say_one_of": "#responses.greeting" },
+        { "say": "#responses.capabilities" }
+      ],
+      "transitions": [
+        { "intent": "amazon_order_status", "to": "amazon_order_status" },
+        { "intent": "amazon_create_ticket", "to": "amazon_create_ticket" },
+        { "intent": "amazon_ticket_status", "to": "amazon_ticket_status" },
+        { "intent": "we_order_status", "to": "we_order_status" },
+        { "intent": "we_create_ticket", "to": "we_create_ticket" },
+        { "intent": "we_ticket_status", "to": "we_ticket_status" },
+        { "intent": "we_order_update", "to": "we_order_update" },
+        { "intent": "we_refund_return", "to": "we_refund_return" },
+        { "intent": "we_place_order", "to": "we_place_order_start" },
+        { "intent": "product_info", "to": "product_info_start" },
+        { "intent": "escalate", "to": "escalation" },
+        { "fallback": true, "to": "clarify" }
+      ]
+    },
+    "clarify": {
+      "on_enter": [{ "say": "I can help with Amazon status or tickets; website orders, updates, tickets, returns, or placing a new order; product information; or I can connect you to a live agent. What would you like to do?" }],
+      "transitions": [
+        { "intent": "help", "to": "entry" },
+        { "intent": "escalate", "to": "escalation" },
+        { "fallback": true, "to": "entry" }
+      ]
+    },
+    "amazon_order_status": {
+      "collect": [
+        { "before": "policy.privacy", "slot": "privacy_consent", "prompt": "#policies.disclaimers.privacy.text", "type": "consent" },
+        { "if": "slots.privacy_consent == 'yes'", "slot": "amazon_order_id", "prompt": "Please share your Amazon order ID, or say skip to use email and phone.", "retry": "I didn’t catch the order ID. You can also say skip." },
+        { "if": "slots.privacy_consent == 'yes' && !slots.amazon_order_id", "slot": "email", "prompt": "Please provide the email used for the Amazon order." },
+        { "if": "slots.privacy_consent == 'yes' && !slots.amazon_order_id", "slot": "phone", "prompt": "And the phone number associated with the order, please." }
+      ],
+      "execute": { "tool": "check_amazon_order_status" },
+      "success": { "say": "I found your Amazon order. Status: {{tool.status}}. Estimated delivery: {{tool.eta}}. Would you like anything else?", "to": "entry" },
+      "failure": { "say": "I wasn’t able to find that Amazon order. Would you like me to connect you to a live agent?", "to": "escalation" }
+    },
+    "amazon_create_ticket": {
+      "collect": [
+        { "before": "policy.privacy", "slot": "privacy_consent", "prompt": "#policies.disclaimers.privacy.text", "type": "consent" },
+        { "if": "slots.privacy_consent == 'yes'", "slot": "email", "prompt": "Please share your email for the ticket." },
+        { "if": "slots.privacy_consent == 'yes'", "slot": "phone", "prompt": "Please share your phone number as well." },
+        { "slot": "amazon_order_id", "optional": true, "prompt": "If you have the Amazon order ID, please share it now, otherwise say skip." },
+        { "slot": "issue_summary", "prompt": "In one sentence, how can we help with your Amazon order?" },
+        { "slot": "issue_details", "optional": true, "prompt": "Any additional details you'd like to include?" }
+      ],
+      "execute": { "tool": "create_amazon_ticket" },
+      "success": { "say": "Your Amazon ticket is created. Ticket ID: {{tool.ticket_id}}. Our team will get back within {{tool.sla_hours}} hours. Anything else I can help with?", "to": "entry" },
+      "failure": { "say": "I’m sorry, I couldn’t create the ticket right now. Shall I connect you to a live agent?", "to": "escalation" }
+    },
+    "amazon_ticket_status": {
+      "collect": [
+        { "before": "policy.privacy", "slot": "privacy_consent", "prompt": "#policies.disclaimers.privacy.text", "type": "consent" },
+        { "if": "slots.privacy_consent == 'yes'", "slot": "ticket_id", "prompt": "Please share your Amazon ticket ID." },
+        { "slot": "email", "optional": true, "prompt": "You may also share the email used on the ticket." }
+      ],
+      "execute": { "tool": "check_amazon_ticket_status" },
+      "success": { "say": "Here is the latest on your Amazon ticket {{tool.status}}. Last update: {{tool.last_update}}. Next steps: {{tool.next_steps}}. Anything else?", "to": "entry" },
+      "failure": { "say": "I couldn’t find that ticket. Would you like me to connect you to a live agent?", "to": "escalation" }
+    },
+    "we_order_status": {
+      "collect": [
+        { "before": "policy.privacy", "slot": "privacy_consent", "prompt": "#policies.disclaimers.privacy.text", "type": "consent" },
+        { "if": "slots.privacy_consent == 'yes'", "slot": "order_id", "prompt": "Please provide your Wellness Extract order ID, or say skip to use email and phone." },
+        { "if": "slots.privacy_consent == 'yes' && !slots.order_id", "slot": "email", "prompt": "Please provide the email used for the order." },
+        { "if": "slots.privacy_consent == 'yes' && !slots.order_id", "slot": "phone", "prompt": "And the phone number associated with the order, please." }
+      ],
+      "execute": { "tool": "check_we_order_status" },
+      "success": { "say": "Your order status is {{tool.status}}. Estimated delivery: {{tool.eta}}. Would you like anything else?", "to": "entry" },
+      "failure": { "say": "I wasn’t able to find that order. Would you like me to connect you to a live agent?", "to": "escalation" }
+    },
+    "we_create_ticket": {
+      "collect": [
+        { "before": "policy.privacy", "slot": "privacy_consent", "prompt": "#policies.disclaimers.privacy.text", "type": "consent" },
+        { "if": "slots.privacy_consent == 'yes'", "slot": "email", "prompt": "Please share your email for the ticket." },
+        { "if": "slots.privacy_consent == 'yes'", "slot": "phone", "prompt": "Please share your phone number as well." },
+        { "slot": "order_id", "optional": true, "prompt": "If you have the order ID, please share it now, otherwise say skip." },
+        { "slot": "issue_summary", "prompt": "In one sentence, how can we help with your order?" },
+        { "slot": "issue_details", "optional": true, "prompt": "Any additional details you'd like to include?" }
+      ],
+      "execute": { "tool": "create_we_ticket" },
+      "success": { "say": "Your ticket is created. Ticket ID: {{tool.ticket_id}}. Our team will get back within {{tool.sla_hours}} hours. Anything else I can help with?", "to": "entry" },
+      "failure": { "say": "I’m sorry, I couldn’t create the ticket right now. Shall I connect you to a live agent?", "to": "escalation" }
+    },
+    "we_ticket_status": {
+      "collect": [
+        { "before": "policy.privacy", "slot": "privacy_consent", "prompt": "#policies.disclaimers.privacy.text", "type": "consent" },
+        { "if": "slots.privacy_consent == 'yes'", "slot": "ticket_id", "prompt": "Please share your ticket ID." },
+        { "slot": "email", "optional": true, "prompt": "You may also share the email used on the ticket." }
+      ],
+      "execute": { "tool": "check_we_ticket_status" },
+      "success": { "say": "Here is the latest on your ticket {{tool.status}}. Last update: {{tool.last_update}}. Next steps: {{tool.next_steps}}. Anything else?", "to": "entry" },
+      "failure": { "say": "I couldn’t find that ticket. Would you like me to connect you to a live agent?", "to": "escalation" }
+    },
+    "we_order_update": {
+      "collect": [
+        { "before": "policy.privacy", "slot": "privacy_consent", "prompt": "#policies.disclaimers.privacy.text", "type": "consent" },
+        { "if": "slots.privacy_consent == 'yes'", "slot": "order_id", "prompt": "Please share your order ID for the update." },
+        { "slot": "update_type", "prompt": "What would you like to update: shipping address, cancel order, or change quantity?" },
+        { "if": "slots.update_type == 'shipping_address'", "slot": "address_line", "prompt": "Please provide the new address line." },
+        { "if": "slots.update_type == 'shipping_address'", "slot": "city", "prompt": "City?" },
+        { "if": "slots.update_type == 'shipping_address'", "slot": "state", "prompt": "State?" },
+        { "if": "slots.update_type == 'shipping_address'", "slot": "postal_code", "prompt": "Postal code?" },
+        { "if": "slots.update_type == 'shipping_address'", "slot": "country", "prompt": "Country?" },
+        { "if": "slots.update_type == 'change_quantity'", "slot": "quantity", "prompt": "What quantity would you like?" }
+      ],
+      "execute": { "tool": "update_we_order" },
+      "success": { "say": "Your order update request is submitted: {{tool.status}}. Effective: {{tool.effective_when}}. Notes: {{tool.notes}}. Anything else?", "to": "entry" },
+      "failure": { "say": "I’m sorry, this update isn’t possible right now due to policy or fulfillment status. I can connect you to a live agent.", "to": "escalation" }
+    },
+    "we_refund_return": {
+      "collect": [
+        { "before": "policy.privacy", "slot": "privacy_consent", "prompt": "#policies.disclaimers.privacy.text", "type": "consent" },
+        { "if": "slots.privacy_consent == 'yes'", "slot": "order_id", "prompt": "Please provide your order ID to start a return or refund." },
+        { "slot": "refund_reason", "prompt": "What is the reason for the return or refund? (damaged, wrong item, not needed, other)" },
+        { "slot": "items", "prompt": "Which item(s) are you returning?" },
+        { "slot": "notes", "optional": true, "prompt": "Any additional notes to help our team?" }
+      ],
+      "execute": { "tool": "initiate_we_refund_return" },
+      "success": { "say": "Your return is initiated. RMA: {{tool.rma}}. I’ve sent instructions to your email. Return window: {{tool.window_days}} days. Anything else?", "to": "entry" },
+      "failure": { "say": "It looks like this order may be outside the return window or ineligible. I can connect you to a live agent to review options.", "to": "escalation" }
+    },
+    "we_place_order_start": {
+      "on_enter": [
+        { "say": "We can place a new order on our Wellness Extract website. Are you a new customer or an existing customer?" }
+      ],
+      "collect": [
+        { "slot": "customer_type", "prompt": "Please say new or existing customer." }
+      ],
+      "transitions": [
+        { "if": "slots.customer_type == 'new'", "to": "we_place_order_new" },
+        { "if": "slots.customer_type == 'existing'", "to": "we_place_order_existing" },
+        { "fallback": true, "to": "we_place_order_start" }
+      ]
+    },
+    "we_place_order_existing": {
+      "collect": [
+        { "before": "policy.privacy", "slot": "privacy_consent", "prompt": "#policies.disclaimers.privacy.text", "type": "consent" },
+        { "if": "slots.privacy_consent == 'yes'", "slot": "email", "prompt": "Please share the email on your account." },
+        { "slot": "phone", "optional": true, "prompt": "You may share your phone as well." },
+        { "slot": "items", "prompt": "What product and quantity would you like to order?" },
+        { "slot": "address_line", "optional": true, "prompt": "If you’d like, share your shipping address or say keep on file." },
+        { "slot": "city", "optional": true, "prompt": "City?" },
+        { "slot": "state", "optional": true, "prompt": "State?" },
+        { "slot": "postal_code", "optional": true, "prompt": "Postal code?" },
+        { "slot": "country", "optional": true, "prompt": "Country?" }
+      ],
+      "execute": { "tool": "place_we_order" },
+      "success": { "say": "I created a secure checkout for you. Please use this link to complete payment: {{tool.checkout_url}}. Your draft order ID is {{tool.order_draft_id}} and it expires at {{tool.expires_at}}. Anything else?", "to": "entry" },
+      "failure": { "say": "I couldn’t create the checkout link right now. Would you like me to connect you with a live agent?", "to": "escalation" }
+    },
+    "we_place_order_new": {
+      "collect": [
+        { "before": "policy.privacy", "slot": "privacy_consent", "prompt": "#policies.disclaimers.privacy.text", "type": "consent" },
+        { "if": "slots.privacy_consent == 'yes'", "slot": "name", "prompt": "Welcome! May I have your full name?" },
+        { "if": "slots.privacy_consent == 'yes'", "slot": "email", "prompt": "Your email to receive order updates?" },
+        { "if": "slots.privacy_consent == 'yes'", "slot": "phone", "prompt": "Your phone number?" },
+        { "slot": "items", "prompt": "What product and quantity would you like to order?" },
+        { "slot": "address_line", "prompt": "Please provide your shipping address line." },
+        { "slot": "city", "prompt": "City?" },
+        { "slot": "state", "prompt": "State?" },
+        { "slot": "postal_code", "prompt": "Postal code?" },
+        { "slot": "country", "prompt": "Country?" }
+      ],
+      "execute": { "tool": "place_we_order" },
+      "success": { "say": "I created a secure checkout for you. Please use this link to complete payment: {{tool.checkout_url}}. Your draft order ID is {{tool.order_draft_id}} and it expires at {{tool.expires_at}}. Anything else?", "to": "entry" },
+      "failure": { "say": "I couldn’t create the checkout link right now. Would you like me to connect you with a live agent?", "to": "escalation" }
+    },
+    "product_info_start": {
+      "on_enter": [
+        { "if": "session.flags.has_said_ai_policy == false", "say": "By using our AI agent, you agree to our AI policy available on our website www.wellnesssextract.com." }
+      ],
+      "collect": [
+        { "slot": "product_name", "prompt": "Which product would you like to know about?" }
+      ],
+      "execute": { "tool": "get_product_info" },
+      "success": {
+        "say": "Here’s an overview of {{slots.product_name}}: {{tool.summary}}. Key ingredients: {{tool.ingredients}}. How to use: {{tool.usage}}. Cautions: {{tool.cautions}}.",
+        "then": [
+          { "if": "session.flags.has_said_medical_disclaimer == false", "say": "This information is for educational purposes only and is not medical advice. Please consult your healthcare professional for personalized guidance.", "set_flag": "has_said_medical_disclaimer" }
+        ],
+        "to": "entry"
+      },
+      "failure": { "say": "I couldn’t find details on that product. Would you like me to connect you to a live agent?", "to": "escalation" }
+    },
+    "escalation": {
+      "collect": [
+        { "slot": "reason", "prompt": "I’ll connect you with a live agent. Could you briefly share the reason so I can route you correctly?" }
+      ],
+      "execute": { "tool": "escalate_to_live_agent" },
+      "success": { "say": "I’m connecting you to a live agent now. Estimated wait is {{tool.estimated_wait_minutes}} minutes. If we get disconnected, we’ll reach out using the details you provided.", "to": "end" },
+      "failure": { "say": "Live agents are currently unavailable. I can schedule a callback. May I do that for you?", "to": "end" }
+    },
+    "end": {
+      "on_enter": [
+        { "say_one_of": "#responses.goodbye" }
+      ]
+    }
+  },
+  "validation": {
+    "rules": [
+      { "slot": "email", "must_match": "nlp.entities.email.pattern", "error": "That doesn’t look like a valid email. Could you repeat it?" },
+      { "slot": "phone", "must_match": "nlp.entities.phone.pattern", "error": "That phone number seems incomplete. Please say it again with the area code." },
+      { "slot": "postal_code", "must_match": "nlp.entities.postal_code.pattern", "error": "That postal code doesn’t look right. Please repeat." },
+      { "slot": "quantity", "must_match": "nlp.entities.quantity.pattern", "error": "Quantity should be a number. How many would you like?" }
+    ]
+  },
+  "routing": {
+    "out_of_scope": {
+      "on_detect": [
+        { "say": "#responses.out_of_scope" },
+        { "go": "escalation" }
+      ]
+    }
+  },
+  "testing": {
+    "happy_paths": [
+      {
+        "name": "WE order status by order_id",
+        "steps": [
+          "user: order status",
+          "agent: ask privacy consent",
+          "user: yes",
+          "agent: ask order_id",
+          "user: provides order_id",
+          "agent: returns status"
+        ]
+      },
+      {
+        "name": "Amazon ticket creation",
+        "steps": [
+          "user: create amazon ticket",
+          "agent: ask privacy consent",
+          "user: yes",
+          "agent: collect email, phone, optional order id, issue",
+          "agent: returns ticket id"
+        ]
+      },
+      {
+        "name": "Product info with medical disclaimer",
+        "steps": [
+          "user: tell me about Omega-3",
+          "agent: (ai policy once if not said)",
+          "agent: provides summary",
+          "agent: states educational disclaimer once"
+        ]
+      }
+    ]
+  }
+}
+
